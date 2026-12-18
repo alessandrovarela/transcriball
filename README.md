@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Meeting transcripts. Right on your Mac.</strong><br>
-  Turn microphone and system audio into live text with on-device AI.
+  On-device AI transcribes your meetings, <strong>even when you switch languages.</strong>
 </p>
 
 <p align="center">
@@ -24,7 +24,18 @@
 2. **Choose what to record.** Open Transcriball from Applications. Select your microphone, system audio or both. Grant the requested permissions and make a short test recording. Check the level meters for each source.
 3. **Follow the transcript.** Text appears as you speak. Stop recording to save the session and export text and JSON. Change the destination or turn off automatic export in Settings.
 
-Transcriball works without an account or a meeting bot. Its interface is available in English, Brazilian Portuguese, French and Spanish. The speech model can follow language changes independently of the interface language.
+Transcriball works without an account or a meeting bot.
+
+### Multiple languages in one conversation
+
+Switch languages without changing settings. In an English lesson, you might ask a question in Portuguese and get an answer in English. Both languages appear in one live transcript.
+
+> **Student** — Como posso sugerir sexta-feira em inglês?<br>
+> **Teacher** — You could ask, “Does Friday work for you?”
+
+[Try the bilingual lesson demo](https://transcriball.app/#demo). Quick switches within a sentence can cause missed words, so review those passages before sharing.
+
+You can set the interface to English, Brazilian Portuguese, French or Spanish independently of the languages you speak.
 
 ### Record Google Meet automatically
 
