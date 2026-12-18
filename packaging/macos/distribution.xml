@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>Transcriball @VERSION@</title>
+  <options customize="never" require-scripts="false" hostArchitectures="arm64" rootVolumeOnly="true"/>
+  <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
+  <volume-check><allowed-os-versions><os-version min="14.2"/></allowed-os-versions></volume-check>
+  <background file="Transcriball.png" alignment="bottomleft" scaling="none" mime-type="image/png"/>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <conclusion file="done.html" mime-type="text/html"/>
+  <choices-outline><line choice="main"/></choices-outline>
+  <choice id="main" visible="false" title="Transcriball"><pkg-ref id="app.transcriball.model.parakeet.ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15"/><pkg-ref id="app.transcriball.private.mac"/></choice>
+  <pkg-ref id="app.transcriball.model.parakeet.ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15" version="1" onConclusion="none">Parakeet.pkg</pkg-ref>
+  <pkg-ref id="app.transcriball.private.mac" version="@VERSION@.@BUILD@" onConclusion="none">TranscriballCore.pkg</pkg-ref>
+</installer-gui-script>

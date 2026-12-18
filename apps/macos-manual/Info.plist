@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>Transcriball</string>
+<key>CFBundleIdentifier</key><string>app.transcriball.manual</string>
+<key>CFBundleName</key><string>Transcriball</string>
+<key>CFBundleIconFile</key><string>Transcriball.icns</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>SUEnableAutomaticChecks</key><true/>
+<key>SUAllowsAutomaticUpdates</key><false/>
+<key>SUAutomaticallyUpdate</key><false/>
+<key>SUSendProfileInfo</key><false/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SURequireSignedFeed</key><true/>
+<key>SURequireFeedBundleIdentifier</key><true/>
+<key>LSMinimumSystemVersion</key><string>14.2</string>
+<key>NSMicrophoneUsageDescription</key><string>Record your voice in manual sessions or when you join Google Meet with automatic recording enabled. Audio is processed locally and kept according to your retention preference.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Record system audio in manual sessions or when you join Google Meet with automatic recording enabled, including meetings and videos. Processing stays on this Mac.</string>
+</dict></plist>

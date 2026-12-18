@@ -1,0 +1,23 @@
+Transcriball • @VERSION@ (@BUILD@)
+
+Speech recognition uses NVIDIA Parakeet TDT 0.6B v3, converted to MLX by
+mlx-community. The installed model is unchanged from the MLX release.
+https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3/tree/ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+See Runtime/models/manifest.json inside the app and README.md under
+/Library/Application Support/Transcriball/Models/parakeet/<revision>/.
+Sparkle 2.11.0 is included. See Sparkle-LICENSE.txt for the license and credits.
+
+CPython 3.13.12 for Apple Silicon from python-build-standalone, build 20260325.
+See Runtime/python/lib/python3.13/LICENSE.txt.
+Python dependencies including MLX, MLX Audio, Silero VAD and PyTorch are listed
+in Runtime/dependencies.txt. Individual wheel notices and licenses are retained
+in Runtime/python/lib/python3.13/site-packages, including *.dist-info/licenses.
+
+The SoundFile wheel includes libsndfile. See
+Runtime/python/lib/python3.13/site-packages/_soundfile_data/COPYING.
+See THIRD_PARTY_NOTICES.md for additional component information.
+Transcriball's own license and attribution are in LICENSE and NOTICE.
+See TRADEMARKS.md for the terms covering the name and artwork.
