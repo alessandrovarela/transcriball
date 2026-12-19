@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.0.1 (build 66)
+## 1.0.1 (build 67)
+
+- Restore microphone access in signed builds. macOS may ask for permission the first time you record.
 
 - Keep tracking a previously recognized Google Meet tab when Chrome exposes an extra view in the same window.
 - Get a reminder to start recording manually if Transcriball sees a call but cannot confirm automatic recording. Stop manual recordings when you leave.
