@@ -47,6 +47,7 @@ struct NativeMeetTab: Equatable {
     var documentGeneration: UUID? = nil
     // Same retained document temporarily unreadable; never terminal evidence.
     var transientReadGap = false
+    var retainedState: String? = nil
     // A retained document may supply the same reading to two consecutive polls.
     var hiddenReadingUptime: Double? = nil
     var roomIdentity: String? = nil // Keyed local fingerprint; excluded from diagnostic CodingKeys.
@@ -65,12 +66,16 @@ struct NativeMeetVisualSample: Codable, Equatable {
     var errors: [Int32] = []
     var tabCount = 0
     var associatedDocuments = 0
+    var retainedMatches: Int?
+    var ambiguousWindows: Int?
+    // Prompt identity only. Never use an unpaired room to authorize recording.
+    var visibleJoinedRooms: Set<String> = []
     // Ephemeral AX identities, never serialized or derived from titles/URLs.
     var tabs: [NativeMeetTab] = []
     var closedTabIDs: Set<Int> = []
     enum CodingKeys: String, CodingKey {
         case trusted, complete, browserRunning, webAreas, documentAreas, requestedChromeAccessibility,
-             visitedNodes, budgetExceeded, controls, errors, tabCount, associatedDocuments
+             visitedNodes, budgetExceeded, controls, errors, tabCount, associatedDocuments, retainedMatches, ambiguousWindows
     }
     var rawState: String {
         guard trusted else { return "permission-required" }
@@ -126,6 +131,17 @@ final class NativeMeetAccessibility {
     // Non-blocking document association for the independent retained-document reader.
     var observedDocument: ((NativeMeetDocumentReference) -> Void)?
     var roomIdentity: ((String) -> String?)?
+    var previouslyAssociated: ((NativeMeetDocumentReference) -> Bool)?
+
+    // Select within one Chrome window only. Extra views (such as a side panel)
+    // cannot establish an association or disambiguate two Meet documents.
+    static func documentIndex(selectedCount: Int, scopes: [Int?], matches: (Int) -> Bool) -> Int? {
+        guard selectedCount == 1 else { return nil }
+        if scopes.count == 1 { return 0 }
+        let candidates = scopes.indices.filter { scopes[$0] != nil }
+        guard candidates.count == 1, let index = candidates.first, matches(index) else { return nil }
+        return index
+    }
     // Used only on the observer's serial sampling queue. Never toggle support
     // off: another assistive client may depend on it. Requests are throttled
     // because Chromium debounces them for two seconds.
@@ -271,17 +287,38 @@ final class NativeMeetAccessibility {
                 }
             }
             let selectedTabs = windowTabs.filter { $0.2 }
+            let scopes = windowDocuments.map { $0.2 }
+            for (_, address, scope) in windowDocuments {
+                if let scope, result.controls[scope].state == "joined", let key = roomIdentity?(address) {
+                    result.visibleJoinedRooms.insert(key)
+                }
+            }
+            if scopes.contains(where: { $0 != nil }), scopes.count > 1 || selectedTabs.count != 1 {
+                result.ambiguousWindows = (result.ambiguousWindows ?? 0) + 1
+            }
             for (element, id, selected) in windowTabs {
                 var observed: String?
                 var identity: String?
-                if selected, selectedTabs.count == 1, windowDocuments.count == 1 {
-                    let (doc, address, scope) = windowDocuments[0]
+                var retainedState: String?
+                if selected, let index = Self.documentIndex(selectedCount: selectedTabs.count, scopes: scopes, matches: { i in
+                    let (doc, address, _) = windowDocuments[i]
+                    return self.previouslyAssociated?(NativeMeetDocumentReference(
+                        tabID: id, tab: element, document: doc, address: address)) == true
+                }) {
+                    let (doc, address, scope) = windowDocuments[index]
                     let currentURL = attribute(doc, kAXURLAttribute)
                     let currentAddress = (currentURL as? URL)?.absoluteString ?? (currentURL as? String) ?? ""
                     // Refuse a mixed snapshot while the user changes tabs or navigates.
                     if (attribute(element, kAXValueAttribute) as? NSNumber)?.boolValue == true,
                        !address.isEmpty, address == currentAddress {
-                        observed = scope.map { result.controls[$0].state } ?? "other-document"
+                        if windowDocuments.count > 1 {
+                            result.retainedMatches = (result.retainedMatches ?? 0) + 1
+                            retainedState = scope.map { result.controls[$0].state }
+                            // Defer the state to the independent, same-pass document read.
+                            // A failed or conflicting read must not provide a generation for entry.
+                        } else {
+                            observed = scope.map { result.controls[$0].state } ?? "other-document"
+                        }
                         result.associatedDocuments += 1
                         if scope != nil {
                             identity = roomIdentity?(address)
@@ -289,7 +326,7 @@ final class NativeMeetAccessibility {
                         }
                     } else { result.complete = false }
                 }
-                result.tabs.append(NativeMeetTab(id: id, selected: selected, state: observed, roomIdentity: identity))
+                result.tabs.append(NativeMeetTab(id: id, selected: selected, state: observed, retainedState: retainedState, roomIdentity: identity))
             }
             }
             // A missing AX tree can itself exhaust the scan. Never require a

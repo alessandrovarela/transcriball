@@ -182,5 +182,9 @@
   "O macOS não encontrou o item de início de sessão.": "macOS couldn’t find the login item.",
   "Não foi possível alterar a abertura ao iniciar sessão.": "Couldn’t change the login setting.",
   "Abrir itens de início de sessão…": "Open Login Items…",
-  "Você confirma a instalação de cada atualização.": "You choose when to install each update."
+  "Você confirma a instalação de cada atualização.": "You choose when to install each update.",
+  "Reunião do Google Meet detectada": "Google Meet call detected",
+  "A gravação não começou. Se iniciar manualmente, pare a gravação ao sair.": "Recording hasn’t started. If you start manually, stop recording when you leave.",
+  "Dispensar": "Dismiss",
+  "Selecione uma fonte de áudio para gravar.": "Select an audio source to record."
 }

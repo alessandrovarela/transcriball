@@ -129,6 +129,27 @@ struct NativeMeetStartPolicy {
         consumeJoined(); status = "start-requested"
         return ready
     }
+    // Reasons are fixed categories. Never put room keys or browser identifiers in logs.
+    func startReason(_ sample: NativeMeetVisualSample) -> String? {
+        guard valid else { return "incomplete" }
+        guard sample.rawState == "joined" else { return nil }
+        if status == "start-requested" || status == "occupied" { return status }
+        if !sample.visibleJoinedRooms.isDisjoint(with: suppressedRooms) { return "manual-stop" }
+        if consumed.contains(where: { id in
+            guard let room = consumedRoom[id] else { return false }
+            return sample.visibleJoinedRooms.contains(room)
+        }) { return "already-handled" }
+        if status == "disabled" { return "unavailable" }
+        if sample.tabs.contains(where: { $0.retainedState == "joined" && $0.state == nil }) {
+            return "retained-read-unconfirmed"
+        }
+        let observed = sample.tabs.filter { $0.state == "joined" }
+        if observed.isEmpty { return "unpaired-document" }
+        if currentJoined.isEmpty { return "missing-generation" }
+        if requireRoomIdentity && currentJoined.allSatisfy({ roomsByTab[$0] == nil }) { return "missing-room" }
+        return "confirming"
+    }
+
     var joinedIDs: Set<Int> { valid ? currentJoined : [] }
     private mutating func consumeJoined() {
         consumed.formUnion(currentJoined)

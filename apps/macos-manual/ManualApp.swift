@@ -35,6 +35,10 @@ final class ManualModel: ObservableObject {
     private var nativeStartPolicy = NativeMeetStartPolicy(requireRoomIdentity: true)
     private var nativeSuppressionStore: NativeMeetSuppressionStore?
     private var nativeSuppressionReady = false
+    private var meetPrompt: NSPanel?
+    private var fallback = NativeMeetFallback()
+    private var startReason: String?
+    private var failedAutomaticStart = false
     private var nativeParticipation: Set<Int> = []
     private var preparationID: UUID?
     private var permissionRequest: MicrophonePermissionRequest?
@@ -90,9 +94,11 @@ final class ManualModel: ObservableObject {
                     self?.meetContext() ?? NativeObservationContext()
                 }, participation: { [weak self] sample, uptime, wall in
                     self?.checkNativeStart(sample, uptime: uptime, wall: wall)
-                    return self?.nativeStartPolicy.nextCheck(after: uptime)
+                    return [self?.nativeStartPolicy.nextCheck(after: uptime), self?.fallback.deadline]
+                        .compactMap { $0 }.filter { $0 > uptime }.min()
                 }, invalidateStart: { [weak self] in
                     self?.nativeStartPolicy.invalidateEvidence()
+                    self?.resetMeetPrompt()
                 }, requestStop: { [weak self] id, sampledAt in
                     guard let self, self.preferences.autoMeet,
                           self.automaticSession, self.recording || self.paused,
@@ -314,6 +320,39 @@ final class ManualModel: ObservableObject {
         nativeStartPolicy.suppress(persist: persist)
         _ = saveNativeSuppression()
     }
+    private func resetMeetPrompt() {
+        fallback.invalidate()
+        meetPrompt?.close()
+        meetPrompt = nil
+    }
+
+    private func refreshMeetPrompt() {
+        guard fallback.showing else {
+            meetPrompt?.close()
+            meetPrompt = nil
+            return
+        }
+        guard meetPrompt == nil else { return }
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 410, height: 154),
+                            styleMask: [.titled, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.title = "Transcriball"
+        panel.level = .floating
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.contentView = NSHostingView(rootView: MeetRecordingPrompt { [weak self, weak panel] record in
+            guard let self, let panel, self.meetPrompt === panel else { return }
+            self.fallback.dismiss()
+            self.refreshMeetPrompt()
+            guard record, !self.hasSession, self.preferences.autoMeet else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            NSApp.windows.first { $0.canBecomeMain && !($0 is NSPanel) }?.makeKeyAndOrderFront(nil)
+            Task { await self.start() }
+        })
+        panel.center()
+        panel.orderFrontRegardless()
+        meetPrompt = panel
+    }
+
     private func checkNativeStart(_ sample: NativeMeetVisualSample, uptime: Double, wall: Double) {
         // Reject callbacks delayed on main (permission dialogs, sleep, overloaded UI).
         guard ProcessInfo.processInfo.systemUptime - uptime <= 3,
@@ -325,7 +364,14 @@ final class ManualModel: ObservableObject {
         meetStatus = !nativeSuppressionReady ? "Meet: início automático indisponível; gravação manual disponível" :
                 !sample.trusted ? "Detecção nativa: falta autorizar Acessibilidade" :
                 sample.complete ? "Meet: detecção nativa ativa" : "Leitura do Chrome incompleta. Tentando novamente…"
-        guard saveNativeSuppression(), let candidate, enabled, !hasSession else { return }
+        let saved = saveNativeSuppression()
+        if sample.rawState == "left" { failedAutomaticStart = false }
+        let reason = nativeStartPolicy.startReason(sample)
+        startReason = !saved ? "suppression-unavailable" : failedAutomaticStart && reason == "already-handled" ? "startup-failed" : reason
+        let blocked = reason == "manual-stop" || (reason == "already-handled" && !failedAutomaticStart)
+        fallback.update(sample, now: uptime, allowed: !hasSession && !blocked && (candidate == nil || !saved))
+        refreshMeetPrompt()
+        guard saved, let candidate, enabled, !hasSession else { return }
         Task { [weak self] in await self?.start(participation: candidate) }
     }
     private func confirmsAutomaticParticipation() -> Bool {
@@ -349,15 +395,27 @@ final class ManualModel: ObservableObject {
             sessionID: hasSession ? activeDirectory?.lastPathComponent : nil,
             sessionState: recording ? "recording" : paused ? "paused" : preparing ? "preparing" : busy ? "finishing" : "idle",
             silencePrompt: silenceCountdown > 0, observedAt: Date().timeIntervalSince1970,
-            automaticSession: automaticSession, nativeStartStatus: nativeStartPolicy.status)
+            automaticSession: automaticSession, nativeStartStatus: nativeStartPolicy.status,
+            startReason: startReason, fallbackStatus: fallback.status)
     }
 
     func start(participation: Set<Int> = []) async {
-        guard !updates.relaunching && libraryReady && !hasSession && (systemEnabled || microphoneEnabled) else { return }
+        guard !updates.relaunching && libraryReady && !hasSession else { return }
+        resetMeetPrompt()
+        failedAutomaticStart = false
+        guard systemEnabled || microphoneEnabled else {
+            message = "Selecione uma fonte de áudio para gravar."
+            if !participation.isEmpty { failedAutomaticStart = true; nativeObserver?.sessionChanged() }
+            return
+        }
         let automatic = !participation.isEmpty
         nativeParticipation = participation
         if automatic {
-            guard confirmsAutomaticParticipation() else { return }
+            guard confirmsAutomaticParticipation() else {
+                failedAutomaticStart = true
+                nativeObserver?.sessionChanged()
+                return
+            }
         } else {
             suppressNativeStart()
         }
@@ -366,6 +424,10 @@ final class ManualModel: ObservableObject {
         defer {
             if preparationID == attempt {
                 preparing = false; preparationID = nil; permissionRequest = nil
+                if automatic && !recording {
+                    failedAutomaticStart = true
+                    nativeObserver?.sessionChanged()
+                }
             }
         }
         guard ManualWorker.available else {
@@ -484,6 +546,7 @@ final class ManualModel: ObservableObject {
     func stop(reason: String? = nil, cause: String? = nil) {
         guard let session, recording || paused || preparing else { return }
         preparationID = nil; permissionRequest?.cancel(); permissionRequest = nil
+        failedAutomaticStart = automaticSession && cause == "capture-start-failed"
         automaticSession = false
         suppressNativeStart(persist: (cause == nil && reason == nil) || cause == "capture-start-cancelled")
         let old = devices
@@ -801,3 +864,19 @@ struct ManualLauncher {
     }
 }
 #endif
+
+private struct MeetRecordingPrompt: View {
+    let action: (Bool) -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(L("Reunião do Google Meet detectada"), systemImage: "video.fill").font(.headline)
+            Text(L("A gravação não começou. Se iniciar manualmente, pare a gravação ao sair."))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button(L("Dispensar")) { action(false) }
+                Button(L("Iniciar gravação")) { action(true) }.buttonStyle(.borderedProminent)
+            }
+        }.padding(18).frame(width: 410)
+    }
+}

@@ -58,6 +58,13 @@ struct NativeHiddenMeetIntegration {
         for reading in snapshot.readings {
             guard let index = output.tabs.firstIndex(where: { $0.id == reading.tabID }) else { continue }
             let r = reading.report
+            if let expected = output.tabs[index].retainedState {
+                guard output.tabs[index].selected, output.tabs[index].roomIdentity != nil,
+                      r.selected == true, r.tabValid, r.documentValid, r.originalMeetDocument,
+                      r.complete, !r.selectionChanged, !r.budgetExceeded, r.errors.isEmpty,
+                      r.state == expected, r.controls.state == expected else { continue }
+                output.tabs[index].state = expected
+            }
             // Losing the old document after a confirmed departure is expected.
             // Timeout/budget/selection failures are not continuity evidence.
             if r.tabValid, r.selected != nil,

@@ -182,5 +182,9 @@
   "O macOS não encontrou o item de início de sessão.": "macOS n’a pas trouvé l’élément d’ouverture.",
   "Não foi possível alterar a abertura ao iniciar sessão.": "Impossible de modifier l’ouverture de session.",
   "Abrir itens de início de sessão…": "Ouvrir les éléments d’ouverture…",
-  "Você confirma a instalação de cada atualização.": "Vous choisissez quand installer chaque mise à jour."
+  "Você confirma a instalação de cada atualização.": "Vous choisissez quand installer chaque mise à jour.",
+  "Reunião do Google Meet detectada": "Réunion Google Meet détectée",
+  "A gravação não começou. Se iniciar manualmente, pare a gravação ao sair.": "L’enregistrement n’a pas démarré. Si vous le lancez manuellement, arrêtez-le en quittant la réunion.",
+  "Dispensar": "Fermer",
+  "Selecione uma fonte de áudio para gravar.": "Choisissez une source audio pour enregistrer."
 }

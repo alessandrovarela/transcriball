@@ -118,6 +118,8 @@ struct NativeObservationContext {
     var observedAt = 0.0
     var automaticSession = false
     var nativeStartStatus = "disabled"
+    var startReason: String?
+    var fallbackStatus: String?
 
     func isFresh(at now: Double) -> Bool { abs(now - observedAt) <= 5 }
 
@@ -147,6 +149,8 @@ struct NativeObservationRecord: Codable {
     var visualMeetState: String?
     var continuity: NativeMeetContinuityResult?
     var nativeStartStatus: String?
+    var startReason: String?
+    var fallbackStatus: String?
     var nativeStopStatus: String?
     var nativeStopTrackedTabs: Int?
     var nativeConfirmedDepartures: Int?
@@ -192,6 +196,7 @@ private final class MeetReader: @unchecked Sendable {
 
     init(identity: ((String) -> String?)?) {
         visible.roomIdentity = identity
+        visible.previouslyAssociated = { [weak retained] in retained?.matches($0) == true }
         visible.observedDocument = { [weak retained] ref in retained?.observe(ref) }
     }
 
@@ -377,6 +382,8 @@ final class NativeMeetingObserver {
             nativeMeetState: startSample.rawState, visualMeetState: visual.rawState)
         record.trigger = reason
         record.nativeStartStatus = state.nativeStartStatus
+        record.startReason = state.startReason
+        record.fallbackStatus = state.fallbackStatus
         record.nativeHiddenAppliedTabs = max(startIntegration.appliedCount, hiddenIntegration.appliedCount)
         record.nativeStopStatus = stopPolicy.status
         record.nativeStopTrackedTabs = stopPolicy.trackedCount

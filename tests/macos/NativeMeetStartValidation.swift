@@ -6,6 +6,7 @@ enum NativeMeetStartValidation {
         func check(_ ok: Bool, _ name: String) throws {
             guard ok else { throw ProbeError.message("Native start: " + name) }; passed.append(name)
         }
+        try NativeMeetFallbackValidation.run(check)
         let g = UUID(), other = UUID()
         func sample(_ states: [(Int, String?)], complete: Bool = true, trusted: Bool = true,
                     generation: UUID? = nil, closed: Set<Int> = []) -> NativeMeetVisualSample {

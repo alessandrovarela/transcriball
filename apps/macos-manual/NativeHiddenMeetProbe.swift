@@ -44,6 +44,12 @@ final class NativeHiddenMeetProbe {
     }
     private var entries: [Int: Entry] = [:]
 
+    func matches(_ reference: NativeMeetDocumentReference) -> Bool {
+        guard let previous = entries[reference.tabID]?.reference else { return false }
+        return CFEqual(previous.tab, reference.tab) && CFEqual(previous.document, reference.document)
+            && previous.address == reference.address
+    }
+
     func observe(_ reference: NativeMeetDocumentReference) {
         let now = ProcessInfo.processInfo.systemUptime
         let id = reference.tabID
